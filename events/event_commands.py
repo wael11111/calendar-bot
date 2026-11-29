@@ -299,7 +299,7 @@ class Event(app_commands.Group):
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 pass
 
-        event_manager.delete(event_id)
+        await event_manager.delete(self.bot.db, event_id)
         await interaction.response.send_message(
             f"L'événement **#{event_id}** a été supprimé.",
             ephemeral=True,

@@ -48,5 +48,27 @@ class EventManager:
         # Suppression en mémoire.
         return self.events.pop(event_id, None)
 
+    async def restore(self, db) -> list[EventData]:
+        rows = await db.get_events()
+        restored_events = []
+
+        for row in rows:
+            event = EventData(
+                event_id=row["id"],
+                lieu=row["lieu"],
+                date=row["date"],
+                heure=row["heure"],
+                organisateur_id=row["organisateur_id"],
+            )
+
+            event.channel_id = row["channel_id"]
+            event.message_id = row["message_id"]
+
+            event.participants = await db.get_participants(event.id)
+
+            self.events[event.id] = event
+            restored_events.append(event)
+
+        return restored_events
 
 event_manager = EventManager()
