@@ -279,7 +279,7 @@ class Event(app_commands.Group):
         confirmation = f"L'événement **#{event.id}** a bien été modifié."
         if not updated:
             confirmation += (
-                " Les données ont été modifiées en mémoire, mais je n'ai pas pu "
+                " Les données sont bien enregistrées, mais je n'ai pas pu "
                 "mettre à jour le message Discord associé."
             )
         await interaction.response.send_message(confirmation, ephemeral=True)
