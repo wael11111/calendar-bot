@@ -87,6 +87,28 @@ class Database:
 
         return cursor.lastrowid
 
+    async def update_event(
+        self,
+        event_id: int,
+        lieu: str,
+        date: str,
+        heure: str,
+    ) -> bool:
+        """Met à jour les informations d'un événement."""
+
+        cursor = await self.connection.execute(
+            """
+            UPDATE events
+            SET lieu = ?, date = ?, heure = ?
+            WHERE id = ?
+            """,
+            (lieu, date, heure, event_id),
+        )
+
+        await self.connection.commit()
+
+        return cursor.rowcount > 0
+
     async def update_event_message(
         self,
         event_id: int,

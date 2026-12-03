@@ -250,12 +250,30 @@ class Event(app_commands.Group):
             )
             return
 
-        if lieu is not None:
-            event.lieu = lieu
-        if date is not None:
-            event.date = date
-        if heure is not None:
-            event.heure = heure
+        # Préparation des nouvelles informations.
+        nouveau_lieu = lieu if lieu is not None else event.lieu
+        nouvelle_date = date if date is not None else event.date
+        nouvelle_heure = heure if heure is not None else event.heure
+
+        # Sauvegarde dans SQLite avant de modifier l'objet en mémoire.
+        sauvegarde = await self.bot.db.update_event(
+            event_id=event.id,
+            lieu=nouveau_lieu,
+            date=nouvelle_date,
+            heure=nouvelle_heure,
+        )
+
+        if not sauvegarde:
+            await interaction.response.send_message(
+                f"L'événement #{event_id} n'existe plus dans la base de données.",
+                ephemeral=True,
+            )
+            return
+
+        # Mise à jour de l'objet en mémoire.
+        event.lieu = nouveau_lieu
+        event.date = nouvelle_date
+        event.heure = nouvelle_heure
 
         updated = await self.update_event_message(event)
         confirmation = f"L'événement **#{event.id}** a bien été modifié."
