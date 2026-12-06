@@ -1,3 +1,4 @@
+import aiosqlite
 import discord
 
 from events.event_data import EventData
@@ -10,10 +11,25 @@ class EventView(discord.ui.View):
         self.db = db
 
     async def refresh(self, interaction: discord.Interaction) -> None:
-        await interaction.response.edit_message(
-            embed=self.event.to_embed(),
-            view=self,
-        )
+        try:
+            await interaction.response.edit_message(
+                embed=self.event.to_embed(),
+                view=self,
+            )
+    
+        except discord.HTTPException:
+            message = (
+                "Ton action a bien été enregistrée, mais je n'ai pas pu "
+                "actualiser le message Discord."
+            )
+    
+            if interaction.response.is_done():
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(
+                    message,
+                    ephemeral=True,
+                )
 
     @discord.ui.button(
         label="Participer",
@@ -37,7 +53,14 @@ class EventView(discord.ui.View):
             return
 
         # Enregistrement dans SQLite.
-        await self.db.add_participant(self.event.id, user_id)
+        try:
+            await self.db.add_participant(self.event.id, user_id)
+        except aiosqlite.Error:
+            await interaction.response.send_message(
+                "Impossible d'enregistrer ta participation. Réessaie plus tard.",
+                ephemeral=True,
+            )
+            return
 
         # Mise à jour de la liste en mémoire.
         self.event.participants.append(user_id)
@@ -66,7 +89,14 @@ class EventView(discord.ui.View):
             return
 
         # Suppression dans SQLite.
-        await self.db.remove_participant(self.event.id, user_id)
+        try:
+            await self.db.remove_participant(self.event.id, user_id)
+        except aiosqlite.Error:
+            await interaction.response.send_message(
+                "Impossible d'enregistrer ton retrait. Réessaie plus tard.",
+                ephemeral=True,
+            )
+            return
 
         # Mise à jour de la liste en mémoire.
         self.event.participants.remove(user_id)
