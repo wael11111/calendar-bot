@@ -40,13 +40,18 @@ class EventManager:
     def get(self, event_id: int) -> EventData | None:
         return self.events.get(event_id)
 
-    async def delete(self, db, event_id: int) -> EventData | None:
-
+    async def delete(self, db, event_id: int) -> bool:
+    
         # Suppression dans la base.
-        await db.delete_event(event_id)
-
+        deleted = await db.delete_event(event_id)
+    
+        if not deleted:
+            return False
+    
         # Suppression en mémoire.
-        return self.events.pop(event_id, None)
+        self.events.pop(event_id, None)
+    
+        return True
 
     async def restore(self, db) -> list[EventData]:
         rows = await db.get_events()

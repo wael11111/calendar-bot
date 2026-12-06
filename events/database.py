@@ -137,15 +137,17 @@ class Database:
 
         return await cursor.fetchall()
 
-    async def delete_event(self, event_id: int) -> None:
-        """Supprime un événement de la base."""
-
-        await self.connection.execute(
+    async def delete_event(self, event_id: int) -> bool:
+        """Supprime un événement et indique si une ligne a été supprimée."""
+    
+        cursor = await self.connection.execute(
             "DELETE FROM events WHERE id = ?",
             (event_id,),
         )
-
+    
         await self.connection.commit()
+    
+        return cursor.rowcount > 0
 
     async def add_participant(
         self,

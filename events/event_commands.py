@@ -288,37 +288,61 @@ class Event(app_commands.Group):
     @app_commands.describe(event_id="Identifiant de l'événement à supprimer")
     async def supprimer(self, interaction: discord.Interaction, event_id: int) -> None:
         event = event_manager.get(event_id)
+    
         if event is None:
             await interaction.response.send_message(
                 f"Aucun événement ne porte l'identifiant #{event_id}.",
                 ephemeral=True,
             )
             return
-
+    
         if not self.peut_gerer_evenement(interaction, event):
             await interaction.response.send_message(
                 "Tu dois être l'organisateur de cet événement ou un administrateur du serveur pour le supprimer.",
                 ephemeral=True,
             )
             return
-
-        # On retire les boutons du message d'origine avant de supprimer les données.
+    
+        # Suppression dans SQLite et dans le gestionnaire.
+        deleted = await event_manager.delete(self.bot.db, event_id)
+    
+        if not deleted:
+            await interaction.response.send_message(
+                f"L'événement #{event_id} n'existe plus dans la base de données.",
+                ephemeral=True,
+            )
+            return
+    
+        # On retire les boutons du message Discord.
+        message_updated = True
+    
         if event.channel_id is not None and event.message_id is not None:
             try:
                 channel = self.bot.get_channel(event.channel_id)
+    
                 if channel is None:
                     channel = await self.bot.fetch_channel(event.channel_id)
+    
                 message = await channel.fetch_message(event.message_id)
+    
                 await message.edit(
                     content="Cet événement a été supprimé.",
                     embed=None,
                     view=None,
                 )
+    
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                pass
-
-        await event_manager.delete(self.bot.db, event_id)
+                message_updated = False
+    
+        confirmation = f"L'événement **#{event_id}** a été supprimé."
+    
+        if not message_updated:
+            confirmation += (
+                " Cependant, je n'ai pas pu retirer les boutons "
+                "du message Discord associé."
+            )
+    
         await interaction.response.send_message(
-            f"L'événement **#{event_id}** a été supprimé.",
+            confirmation,
             ephemeral=True,
         )
